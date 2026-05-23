@@ -1,0 +1,49 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    network_mode: host
+    volumes:
+      - open-webui:/app/backend/data
+    depends_on:
+      - ollama
+    environment:
+      - 'OLLAMA_BASE_URL=http://127.0.0.1:11434'
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:18
+    volumes:
+      - postgres_data_v18:/var/lib/postgresql
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+
+  api:
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    working_dir: /src/OllamaIntegrations
+    command: dotnet run --project OllamaIntegrations.csproj --urls http://0.0.0.0:8080
+    volumes:
+      - ./:/src
+    ports:
+      - "5217:8080"
+    depends_on:
+      - postgres
+      - ollama
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      OLLAMA_BASE_URL: http://ollama:11434
+
+volumes:
+  ollama: {}
+  open-webui: {}
+  postgres_data_v18: {}

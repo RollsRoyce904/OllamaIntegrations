@@ -1,0 +1,6 @@
+@OllamaIntegrations_HostAddress = http://localhost:5217
+
+GET {{OllamaIntegrations_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
